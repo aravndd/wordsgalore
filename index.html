@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>wordsgalore</title>
 <meta name="claude:search" content="wordsgalore, a vocabulary tracker. Save each new word with its meaning, keep a separate list and count for every language, and browse words by the date saved. A simple phone-friendly page styled like a dictionary.">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f6f8;--card:#fff;--ink:#16243a;--mute:#5b6a80;--line:#d5dde6;--blue:#2446a8;--on:#fff;--tab:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101826;--card:#192438;--ink:#e8edf5;--mute:#9dabc0;--line:#2d3b54;--blue:#8fabff;--on:#0e1730;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#101826;--card:#192438;--ink:#e8edf5;--mute:#9dabc0;--line:#2d3b54;--blue:#8fabff;--on:#0e1730;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Sharp Grotesk','Space Grotesk',system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter',system-ui,sans-serif}
 main{max-width:520px;margin:auto;padding:20px 16px 48px}
 h1,.word,.num{font-family:inherit}
 h1{font-size:2rem;margin:0;text-align:center}
@@ -74,6 +74,7 @@ h1 i{font-style:normal;color:#d99a00;margin:0 8px}
 @keyframes ticker{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){h1 div{animation:none}}
 h1 b{font-weight:inherit;letter-spacing:0}
+*,*::before,*::after{font-weight:500!important}
 </style>
 </head>
 <body>
