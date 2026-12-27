@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wordsgalore</title>
+<meta name="claude:search" content="Wordsgalore, a vocabulary tracker. Save each new word with its meaning, keep a separate list and count for every language, and browse words by the date saved. A simple phone-friendly page styled like a dictionary.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#16243a;--mute:#5b6a80;--line:#d5dde6;--blue:#2446a8;--on:#fff;--tab:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101826;--card:#192438;--ink:#e8edf5;--mute:#9dabc0;--line:#2d3b54;--blue:#8fabff;--on:#0e1730;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101826;--card:#192438;--ink:#e8edf5;--mute:#9dabc0;--line:#2d3b54;--blue:#8fabff;--on:#0e1730;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Sharp Grotesk','Space Grotesk',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px 48px}
+h1,.word,.num{font-family:inherit}
+h1{font-size:2rem;margin:0;text-align:center}
+.muted{color:var(--mute);font-size:.875rem;margin:0}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px;align-items:flex-end}
+nav button{flex:none;border:0;border-radius:10px 10px 0 0;background:var(--line);color:var(--ink);padding:9px 14px}
+nav button[aria-pressed=true]{background:var(--tab);color:#16243a;font-weight:600;padding-block:13px}
+.panel{background:var(--card);border-top:4px solid var(--tab);border-radius:0 0 12px 12px;padding:16px}
+.num{font-size:3.5rem;line-height:1;margin-right:8px}
+form{display:grid;gap:8px;margin-top:14px}
+input,button{font:inherit}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.main{border:0;border-radius:8px;padding:12px;background:var(--blue);color:var(--on);font-weight:600}
+button:disabled{opacity:.5}
+#msg{min-height:1.5em;margin:8px 0 0}
+h2{font-size:.875rem;color:var(--mute);margin:24px 0 0;border-bottom:1px solid var(--line);padding-bottom:4px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+li div{min-width:0;overflow-wrap:anywhere}
+.word{font-size:1.25rem;font-weight:600}
+#go{display:block;text-align:center;margin-top:16px;padding:12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:600;text-decoration:none}
+.del{border:0;background:none;color:var(--mute);flex:none;align-self:center;padding:8px}
+.backup{display:flex;gap:8px;margin-top:10px}.backup button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[hidden]{display:none!important}
+*,input,button,a{border-radius:0!important}
+nav button,nav button[aria-pressed=true]{background:#fff;color:var(--c,#16243a);font-weight:700;border:1px solid var(--line);border-bottom:0}
+nav button[aria-pressed=true]{border-top:5px solid var(--c)}
+#label{background:#fff;color:var(--c);font-weight:700;padding:3px 8px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>Wordsgalore</h1>
+<nav id="tabs" aria-label="Languages"></nav>
+<section class="panel">
+  <div id="book" hidden>
+    <span class="num" id="num">0</span><span id="label"></span>
+    <form id="addWord">
+      <input id="word" placeholder="New word" aria-label="New word" dir="auto" maxlength="100" autocomplete="off" autocapitalize="off" required>
+      <input id="meaning" placeholder="Meaning (optional)" aria-label="Meaning" dir="auto" maxlength="300" autocomplete="off">
+      <button class="main" id="save">Save word</button>
+    </form>
+  </div>
+  <form id="addLang" hidden>
+    <label for="lang">Which language are you learning words in?</label>
+    <input id="lang" placeholder="e.g. English, Tamil, French" maxlength="40" autocomplete="off" required>
+    <button class="main">Add language</button>
+  </form>
+  <p class="muted" id="msg" role="status"></p>
+</section>
+<a id="go" href="#words" hidden></a>
+<input id="find" type="search" placeholder="Search this language" aria-label="Search words" hidden style="margin-top:20px">
+<div id="list"></div>
+<h2>Backup</h2>
+<p class="muted">Your words are saved only in this browser. Download a backup now and then.</p>
+<div class="backup"><button id="out" type="button">Download backup</button><button id="in" type="button">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+</main>
+<script>
+const COLORS=['#c0262d','#1d4ed8','#087f5b','#7e22ce','#b45309','#be185d','#0e7490','#4d7c0f'];
+const $=id=>document.getElementById(id);
+let db,base,langs=[],words=[],cur=null,adding=false,gotL=false,gotW=false;
+try{cur=localStorage.getItem('lang')}catch(e){}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const say=t=>$('msg').textContent=t;
+const fail=()=>say('That didn’t save. Your browser may be blocking storage or be full.');
+function pick(id){cur=id;adding=false;$('find').value='';say('');try{localStorage.setItem('lang',id)}catch(e){}render()}
+function render(){
+  if(!gotL||!gotW)return;
+  if(!langs.some(l=>l.id===cur))cur=langs[0]?.id||null;
+  const lang=langs.find(l=>l.id===cur),showAdd=adding||!lang;
+  $('tabs').replaceChildren(...langs.map(l=>{
+    const b=el('button',l.name);b.style.setProperty('--c',COLORS[langs.indexOf(l)%COLORS.length]);b.setAttribute('aria-pressed',!showAdd&&l.id===cur);b.onclick=()=>pick(l.id);return b}),
+    ...(langs.length?[Object.assign(el('button','+ Language'),{onclick:()=>{adding=true;say('');render();$('lang').focus()}})]:[]));
+  $('addLang').hidden=!showAdd;$('book').hidden=showAdd;
+  const page=location.hash==='#words';
+  $('addWord').hidden=page;$('go').hidden=showAdd;
+  $('go').href=page?'#add':'#words';$('go').textContent=page?'Add a new word':'See all my words';
+  const mine=words.filter(w=>w.lang===cur).sort((a,b)=>b.at-a.at);
+  $('label').style.setProperty('--c',COLORS[Math.max(0,langs.indexOf(lang))%COLORS.length]);$('label').hidden=!lang;
+  $('num').textContent=mine.length;
+  $('label').textContent=lang?`${lang.name} ${mine.length===1?'word':'words'}`:'';
+  $('find').hidden=!page||showAdd||!mine.length;
+  const q=$('find').value.trim().toLowerCase(),out=[];
+  let day,ul;
+  if(page&&!showAdd){
+    for(const w of mine){
+      if(q&&!(w.word+' '+w.meaning).toLowerCase().includes(q))continue;
+      const d=new Date(w.at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
+      if(d!==day){day=d;ul=el('ul');out.push(el('h2',d),ul)}
+      const li=el('li'),box=el('div'),a=el('div',w.word,'word'),m=el('div',w.meaning,'muted'),x=el('button','Delete','del');
+      a.dir=m.dir='auto';box.append(a,m);
+      x.onclick=()=>{
+        if(x.dataset.sure)return db.doc(base+'/words/'+w.id).delete().catch(fail);
+        x.dataset.sure=1;x.textContent='Tap to confirm';
+        setTimeout(()=>{delete x.dataset.sure;x.textContent='Delete'},3000)};
+      li.append(box,x);ul.append(li);
+    }
+    if(!out.length)out.push(el('p',q?'No words match your search.':'No words yet. Tap “Add a new word” to start.','muted'));
+  }
+  $('list').replaceChildren(...out);
+}
+$('find').oninput=render;
+window.addEventListener('hashchange',()=>{say('');render()});
+$('addLang').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('lang').value.trim();if(!name||!db)return;
+  const old=langs.find(l=>l.name.toLowerCase()===name.toLowerCase()),id=old?old.id:newId();
+  if(!old)db.doc(base+'/langs/'+id).set({name,at:Date.now()}).catch(fail);
+  $('lang').value='';pick(id);
+};
+$('addWord').onsubmit=e=>{
+  e.preventDefault();
+  const word=$('word').value.trim(),meaning=$('meaning').value.trim();
+  if(!word||!cur)return;
+  if(words.some(w=>w.lang===cur&&w.word.toLowerCase()===word.toLowerCase()))return say(`“${word}” is already in this list.`);
+  db.doc(base+'/words/'+newId()).set({lang:cur,word,meaning,at:Date.now()}).then(()=>say(`Saved “${word}”.`),fail);
+  $('word').value=$('meaning').value='';$('word').focus();
+};
+const KEY='wordsgalore';
+let data={langs:[],words:[]},broken=false;
+const valid=d=>d&&Array.isArray(d.langs)&&Array.isArray(d.words)&&d.langs.every(l=>l&&l.id&&typeof l.name==='string')&&d.words.every(w=>w&&w.id&&w.lang&&typeof w.word==='string'&&Number.isFinite(w.at));
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(!valid(d))throw 0;data=d}broken=false}
+  catch(e){broken=true}
+  langs=data.langs;words=data.words;gotL=gotW=true;render();
+  if(broken)say('Saved words can’t be read in this browser. Turn off private browsing and reload.');
+}
+function commit(next){
+  return new Promise((ok,no)=>{
+    if(broken)return no();
+    try{localStorage.setItem(KEY,JSON.stringify(next))}catch(e){return no()}
+    data=next;langs=data.langs;words=data.words;render();ok();
+  });
+}
+db={doc:path=>{const[kind,id]=path.split('/').slice(-2);return{
+  set:v=>commit({...data,[kind]:[...data[kind],{id,...v}]}),
+  delete:()=>commit({...data,[kind]:data[kind].filter(x=>x.id!==id)})}}};
+base='local';
+$('out').onclick=()=>{
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  a.download='wordsgalore-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(a);a.click();a.remove();
+};
+$('in').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(!valid(d))throw 0;
+    const L=[...data.langs],W=[...data.words],map={};
+    for(const l of d.langs){const old=L.find(x=>x.name.toLowerCase()===l.name.toLowerCase());map[l.id]=old?old.id:l.id;if(!old)L.push(l)}
+    for(const w of d.words){const lang=map[w.lang]||w.lang;if(!W.some(x=>x.lang===lang&&x.word.toLowerCase()===w.word.toLowerCase()))W.push({...w,lang,meaning:String(w.meaning||'')})}
+    const added=W.length-data.words.length;
+    await commit({langs:L,words:W});alert('Restored. Words added: '+added);
+  }catch(err){alert('That backup couldn’t be restored. Choose a Wordsgalore backup file.')}
+  e.target.value='';
+};
+window.addEventListener('storage',load);
+load();
+</script>
+</body>
+</html>
