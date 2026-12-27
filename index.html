@@ -35,7 +35,7 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 li div{min-width:0;overflow-wrap:anywhere}
 .word{font-size:1.25rem;font-weight:600}
-#go{display:block;text-align:center;margin-top:16px;padding:12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:600;text-decoration:none}
+#go,#stats{display:block;text-align:center;margin-top:16px;padding:12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:600;text-decoration:none}
 .del{border:0;background:none;color:var(--mute);flex:none;align-self:center;padding:8px}
 .backup{display:flex;gap:8px;margin-top:10px}.backup button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 [hidden]{display:none!important}
@@ -52,6 +52,7 @@ nav button[aria-pressed=true]{border-top:5px solid var(--c)}
 <section class="panel">
   <div id="book" hidden>
     <span class="num" id="num">0</span><span id="label"></span>
+    <p class="muted" id="avg"></p>
     <form id="addWord">
       <input id="word" placeholder="New word" aria-label="New word" dir="auto" maxlength="100" autocomplete="off" autocapitalize="off" required>
       <input id="meaning" placeholder="Meaning (optional)" aria-label="Meaning" dir="auto" maxlength="300" autocomplete="off">
@@ -63,9 +64,10 @@ nav button[aria-pressed=true]{border-top:5px solid var(--c)}
     <input id="lang" placeholder="e.g. English, Tamil, French" maxlength="40" autocomplete="off" required>
     <button class="main">Add language</button>
   </form>
-  <p class="muted" id="msg" role="status"></p>
 </section>
+  <p class="muted" id="msg" role="status"></p>
 <a id="go" href="#words" hidden></a>
+<a id="stats" href="#stats" hidden>My progress</a>
 <input id="find" type="search" placeholder="Search this language" aria-label="Search words" hidden style="margin-top:20px">
 <div id="list"></div>
 <h2>Backup</h2>
@@ -91,12 +93,19 @@ function render(){
     ...(langs.length?[Object.assign(el('button','+ Language'),{onclick:()=>{adding=true;say('');render();$('lang').focus()}})]:[]));
   $('addLang').hidden=!showAdd;$('book').hidden=showAdd;
   const page=location.hash==='#words';
-  $('addWord').hidden=page;$('go').hidden=showAdd;
-  $('go').href=page?'#add':'#words';$('go').textContent=page?'Add a new word':'See all my words';
+  const stats=location.hash==='#stats',home=!page&&!stats;
+  $('addWord').hidden=!home;$('go').hidden=showAdd;$('stats').hidden=showAdd||!home;
+  document.querySelector('.panel').hidden=page&&!showAdd;
+  $('go').href=home?'#words':'#add';$('go').textContent=home?'See all my words':'Add a new word';
   const mine=words.filter(w=>w.lang===cur).sort((a,b)=>b.at-a.at);
   $('label').style.setProperty('--c',COLORS[Math.max(0,langs.indexOf(lang))%COLORS.length]);$('label').hidden=!lang;
   $('num').textContent=mine.length;
   $('label').textContent=lang?`${lang.name} ${mine.length===1?'word':'words'}`:'';
+  const midnight=t=>new Date(t).setHours(0,0,0,0);
+  const days=mine.length?Math.max(1,Math.round((midnight(Date.now())-midnight(mine[mine.length-1].at))/864e5)+1):0;
+  $('avg').textContent=days?`Average: ${+(mine.length/days).toFixed(1)} ${+(mine.length/days).toFixed(1)===1?'word':'words'} per day`:'';
+  $('num').hidden=$('avg').hidden=!stats;$('label').hidden=!stats||!lang;
+  if(stats&&!days)$('avg').textContent='Save a word to see your daily average.',$('avg').hidden=false;
   $('find').hidden=!page||showAdd||!mine.length;
   const q=$('find').value.trim().toLowerCase(),out=[];
   let day,ul;
