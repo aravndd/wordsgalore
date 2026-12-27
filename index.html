@@ -34,8 +34,8 @@ h2{font-size:.875rem;color:var(--mute);margin:24px 0 0;border-bottom:1px solid v
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:12px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
 li div{min-width:0;overflow-wrap:anywhere}
-.word{font-size:1.25rem;font-weight:600}
-#go,#stats{display:block;text-align:center;margin-top:16px;padding:12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:600;text-decoration:none}
+.word{font-size:1rem;font-weight:600}
+#go{display:block;text-align:center;margin-top:16px;padding:12px;border:1px solid var(--blue);border-radius:8px;color:var(--blue);font-weight:600;text-decoration:none}
 .del{border:0;background:none;color:var(--mute);flex:none;align-self:center;padding:8px}
 .backup{display:flex;gap:8px;margin-top:10px}.backup button{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 [hidden]{display:none!important}
@@ -43,6 +43,30 @@ li div{min-width:0;overflow-wrap:anywhere}
 nav button,nav button[aria-pressed=true]{background:#fff;color:var(--c,#16243a);font-weight:700;border:1px solid var(--line);border-bottom:0}
 nav button[aria-pressed=true]{border-top:5px solid var(--c)}
 #label{background:#fff;color:var(--c);font-weight:700;padding:3px 8px;border:1px solid var(--line)}
+#list h2{margin:20px 0 6px;border:0;padding:0;font-size:.75rem;font-weight:600}
+#list ul{background:var(--card);border:1px solid var(--line)}
+#list li{align-items:center;gap:8px;padding:8px 4px 8px 12px;min-height:48px}
+#list li:last-child{border-bottom:0}
+#list .word{font-size:.95rem;line-height:1.35}
+#list .muted{font-size:.8rem;line-height:1.35}
+#list .del{min-width:40px;min-height:40px;padding:0 8px;font-size:1.1rem}
+#list .del[data-sure]{font-size:.8rem;font-weight:700;color:#c0262d;background:#fff}
+#list .words{margin:0;line-height:2.2;overflow-wrap:anywhere}
+.w{border:0;background:none;color:inherit;padding:0;font-weight:600;font-size:.95rem}
+.w[aria-expanded=true]{text-decoration:underline}
+.info{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);padding:4px 4px 4px 12px;line-height:1.4}
+#list .words{margin-top:14px}.words strong{font-size:.85rem;color:var(--blue)}
+#addWord{grid-template-columns:minmax(0,1fr) 48px}
+#save{padding:0;font-size:1.6rem;line-height:1;min-height:48px}
+main{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:20px}
+footer{margin-top:auto;padding-top:32px}
+#go{align-self:center;border:0;padding:10px 4px;margin-top:8px;font-size:.875rem;font-weight:400;text-decoration:underline;text-underline-offset:4px}
+.year{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.year button{border:0;background:none;color:var(--blue);font-size:1.6rem;min-width:44px;min-height:44px}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.cal button{border:0;background:var(--card);color:var(--ink);padding:8px 0;display:grid;font-size:.75rem}
+.cal b{font-size:1.1rem}
+.cal button[aria-pressed=true]{background:var(--blue);color:var(--on)}
 </style>
 </head>
 <body>
@@ -55,8 +79,7 @@ nav button[aria-pressed=true]{border-top:5px solid var(--c)}
     <p class="muted" id="avg"></p>
     <form id="addWord">
       <input id="word" placeholder="New word" aria-label="New word" dir="auto" maxlength="100" autocomplete="off" autocapitalize="off" required>
-      <input id="meaning" placeholder="Meaning (optional)" aria-label="Meaning" dir="auto" maxlength="300" autocomplete="off">
-      <button class="main" id="save">Save word</button>
+      <button class="main" id="save" aria-label="Save word">+</button>
     </form>
   </div>
   <form id="addLang" hidden>
@@ -67,17 +90,16 @@ nav button[aria-pressed=true]{border-top:5px solid var(--c)}
 </section>
   <p class="muted" id="msg" role="status"></p>
 <a id="go" href="#words" hidden></a>
-<a id="stats" href="#stats" hidden>My progress</a>
 <input id="find" type="search" placeholder="Search this language" aria-label="Search words" hidden style="margin-top:20px">
 <div id="list"></div>
-<h2>Backup</h2>
+<footer><h2>Backup</h2>
 <p class="muted">Your words are saved only in this browser. Download a backup now and then.</p>
-<div class="backup"><button id="out" type="button">Download backup</button><button id="in" type="button">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<div class="backup"><button id="out" type="button">Download backup</button><button id="in" type="button">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden></div></footer>
 </main>
 <script>
 const COLORS=['#c0262d','#1d4ed8','#087f5b','#7e22ce','#b45309','#be185d','#0e7490','#4d7c0f'];
 const $=id=>document.getElementById(id);
-let db,base,langs=[],words=[],cur=null,adding=false,gotL=false,gotW=false;
+let sel=null,open=null,db,base,langs=[],words=[],cur=null,adding=false,gotL=false,gotW=false;
 try{cur=localStorage.getItem('lang')}catch(e){}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
@@ -93,36 +115,55 @@ function render(){
     ...(langs.length?[Object.assign(el('button','+ Language'),{onclick:()=>{adding=true;say('');render();$('lang').focus()}})]:[]));
   $('addLang').hidden=!showAdd;$('book').hidden=showAdd;
   const page=location.hash==='#words';
-  const stats=location.hash==='#stats',home=!page&&!stats;
-  $('addWord').hidden=!home;$('go').hidden=showAdd;$('stats').hidden=showAdd||!home;
-  document.querySelector('.panel').hidden=page&&!showAdd;
+  const home=!page;
+  $('addWord').hidden=!home;$('go').hidden=showAdd;
+  
   $('go').href=home?'#words':'#add';$('go').textContent=home?'See all my words':'Add a new word';
   const mine=words.filter(w=>w.lang===cur).sort((a,b)=>b.at-a.at);
   $('label').style.setProperty('--c',COLORS[Math.max(0,langs.indexOf(lang))%COLORS.length]);$('label').hidden=!lang;
   $('num').textContent=mine.length;
   $('label').textContent=lang?`${lang.name} ${mine.length===1?'word':'words'}`:'';
-  const midnight=t=>new Date(t).setHours(0,0,0,0);
-  const days=mine.length?Math.max(1,Math.round((midnight(Date.now())-midnight(mine[mine.length-1].at))/864e5)+1):0;
-  $('avg').textContent=days?`Average: ${+(mine.length/days).toFixed(1)} ${+(mine.length/days).toFixed(1)===1?'word':'words'} per day`:'';
-  $('num').hidden=$('avg').hidden=!stats;$('label').hidden=!stats||!lang;
-  if(stats&&!days)$('avg').textContent='Save a word to see your daily average.',$('avg').hidden=false;
+  const index=t=>new Date(t).getFullYear()*12+new Date(t).getMonth();
+  const months=mine.length?Math.max(1,index(Date.now())-index(mine[mine.length-1].at)+1):0;
+  const avg=months?+(mine.length/months).toFixed(1):0;
+  $('avg').textContent=months?`Average: ${avg} ${avg===1?'word':'words'} per month`:'';
+  $('num').hidden=$('avg').hidden=!page;$('label').hidden=!page||!lang;
   $('find').hidden=!page||showAdd||!mine.length;
   const q=$('find').value.trim().toLowerCase(),out=[];
   let day,ul;
   if(page&&!showAdd){
+    const month=sel??index(Date.now());
     for(const w of mine){
-      if(q&&!(w.word+' '+w.meaning).toLowerCase().includes(q))continue;
-      const d=new Date(w.at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
-      if(d!==day){day=d;ul=el('ul');out.push(el('h2',d),ul)}
-      const li=el('li'),box=el('div'),a=el('div',w.word,'word'),m=el('div',w.meaning,'muted'),x=el('button','Delete','del');
-      a.dir=m.dir='auto';box.append(a,m);
-      x.onclick=()=>{
-        if(x.dataset.sure)return db.doc(base+'/words/'+w.id).delete().catch(fail);
-        x.dataset.sure=1;x.textContent='Tap to confirm';
-        setTimeout(()=>{delete x.dataset.sure;x.textContent='Delete'},3000)};
-      li.append(box,x);ul.append(li);
+      if(!q&&index(w.at)!==month)continue;
+      if(q&&!w.word.toLowerCase().includes(q))continue;
+      const d=new Date(w.at).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+      if(d!==day){day=d;ul=el('p',null,'words');ul.append(el('strong',d.toLocaleUpperCase()+': '));out.push(ul)}
+      else ul.append(', ');
+      const b=el('button',w.word,'w');b.dir='auto';b.setAttribute('aria-expanded',open===w.id);
+      b.onclick=()=>{open=open===w.id?null:w.id;render()};
+      ul.append(b);
+      if(open===w.id){
+        const box=el('span',null,'info'),x=el('button','Delete','del');
+        box.append(el('span',w.word),x);
+        x.onclick=()=>{
+          if(x.dataset.sure)return db.doc(base+'/words/'+w.id).delete().catch(fail);
+          x.dataset.sure=1;x.textContent='Tap to confirm'};
+        ul.append(box);
+      }
     }
-    if(!out.length)out.push(el('p',q?'No words match your search.':'No words yet. Tap “Add a new word” to start.','muted'));
+    if(!out.length)out.push(el('p',q?'No words match your search.':mine.length?'No words saved in this month.':'No words yet. Tap “Add a new word” to start.','muted'));
+    if(!q&&mine.length){
+      const year=Math.floor(month/12),head=el('div',null,'year'),grid=el('div',null,'cal');
+      const step=(t,d,label)=>{const b=el('button',t);b.setAttribute('aria-label',label);b.onclick=()=>{sel=month+d;open=null;render()};return b};
+      head.append(step('‹',-12,'Previous year'),el('strong',year),step('›',12,'Next year'));
+      for(let m=0;m<12;m++){
+        const i=year*12+m,n=mine.filter(w=>index(w.at)===i).length,b=step('',i-month,'');
+        const name=new Date(year,m,1).toLocaleDateString(undefined,{month:'short'}).toUpperCase();
+        b.setAttribute('aria-label',`${name} ${year}, ${n} words`);b.setAttribute('aria-pressed',i===month);
+        b.append(el('span',name),el('b',n||'–'));grid.append(b);
+      }
+      out.unshift(head,grid);
+    }
   }
   $('list').replaceChildren(...out);
 }
@@ -137,11 +178,11 @@ $('addLang').onsubmit=e=>{
 };
 $('addWord').onsubmit=e=>{
   e.preventDefault();
-  const word=$('word').value.trim(),meaning=$('meaning').value.trim();
+  const word=$('word').value.trim();
   if(!word||!cur)return;
   if(words.some(w=>w.lang===cur&&w.word.toLowerCase()===word.toLowerCase()))return say(`“${word}” is already in this list.`);
-  db.doc(base+'/words/'+newId()).set({lang:cur,word,meaning,at:Date.now()}).then(()=>say(`Saved “${word}”.`),fail);
-  $('word').value=$('meaning').value='';$('word').focus();
+  db.doc(base+'/words/'+newId()).set({lang:cur,word,at:Date.now()}).then(()=>say(`Saved “${word}”.`),fail);
+  $('word').value='';$('word').focus();
 };
 const KEY='wordsgalore';
 let data={langs:[],words:[]},broken=false;
